@@ -1,4 +1,4 @@
-struct Airport: Equatable, Identifiable, Sendable {
+nonisolated struct Airport: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
     let municipality: String

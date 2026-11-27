@@ -1,6 +1,6 @@
 import Foundation
 
-struct SearchAirportsUseCase: Sendable {
+nonisolated struct SearchAirportsUseCase: Sendable {
     private let repository: any AirportRepository
 
     init(repository: any AirportRepository) {
