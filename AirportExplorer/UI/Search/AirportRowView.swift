@@ -8,6 +8,7 @@ struct AirportRowView: View {
             Text(airport.iataCode ?? "—")
                 .font(.headline.monospaced())
                 .frame(minWidth: 44)
+                .accessibilityLabel(iataAccessibilityLabel)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(airport.name)
@@ -19,5 +20,14 @@ struct AirportRowView: View {
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var iataAccessibilityLabel: String {
+        guard let iataCode = airport.iataCode else {
+            return "IATA code unavailable"
+        }
+
+        return "IATA code \(iataCode)"
     }
 }

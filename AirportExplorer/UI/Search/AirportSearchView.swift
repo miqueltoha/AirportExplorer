@@ -50,13 +50,16 @@ struct AirportSearchView: View {
                 )
             )
         case .failure:
-            ContentUnavailableView(
-                "Unable to load airports",
-                systemImage: "wifi.exclamationmark",
-                description: Text(
-                    "Check your connection and try again."
-                )
-            )
+            ContentUnavailableView {
+                Label("Unable to load airports", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text("Check your connection and try again.")
+            } actions: {
+                Button("Try Again") {
+                    viewModel.retry()
+                }
+                .buttonStyle(.borderedProminent)
+            }
         }
     }
 }

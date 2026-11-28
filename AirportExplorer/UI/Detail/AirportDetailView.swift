@@ -12,6 +12,7 @@ struct AirportDetailView: View {
                 }
                 .frame(height: 240)
                 .listRowInsets(EdgeInsets())
+                .accessibilityLabel("Map showing \(airport.name)")
             }
 
             Section("Airport information") {
