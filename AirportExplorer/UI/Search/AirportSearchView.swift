@@ -35,7 +35,11 @@ struct AirportSearchView: View {
             ProgressView("Searching airports…")
         case .results(let airports):
             List(airports) { airport in
-                AirportRowView(airport: airport)
+                NavigationLink {
+                    AirportDetailView(airport: airport)
+                } label: {
+                    AirportRowView(airport: airport)
+                }
             }
         case .empty:
             ContentUnavailableView(
