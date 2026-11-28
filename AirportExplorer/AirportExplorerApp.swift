@@ -9,9 +9,25 @@ import SwiftUI
 
 @main
 struct AirportExplorerApp: App {
+    private let searchViewModel: AirportSearchViewModel
+
+    init() {
+        let apiClient = TravelpayoutsAirportAPIClient()
+        let cache = AirportSearchCache()
+        let repository = DefaultAirportRepository(
+            apiClient: apiClient,
+            cache: cache
+        )
+        let searchAirportsUseCase = SearchAirportsUseCase(repository: repository)
+
+        searchViewModel = AirportSearchViewModel(
+            searchAirportsUseCase: searchAirportsUseCase
+        )
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AirportSearchView(viewModel: searchViewModel)
         }
     }
 }
