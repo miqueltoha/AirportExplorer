@@ -1,0 +1,71 @@
+import Foundation
+
+nonisolated protocol AirportAPIClient: Sendable {
+    func searchAirports(matching query: String) async throws -> [AirportDTO]
+}
+
+nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendable {
+    private let session: URLSession
+    private let decoder: JSONDecoder
+    private let baseURL: URL?
+
+    init(
+        session: URLSession = .shared,
+        decoder: JSONDecoder = JSONDecoder(),
+        baseURL: URL? = URL(string: "https://autocomplete.travelpayouts.com/places2")
+    ) {
+        self.session = session
+        self.decoder = decoder
+        self.baseURL = baseURL
+    }
+
+    func searchAirports(matching query: String) async throws -> [AirportDTO] {
+        let url = try makeSearchURL(query: query)
+        let data: Data
+        let response: URLResponse
+
+        do {
+            (data, response) = try await session.data(from: url)
+        } catch {
+            try Task.checkCancellation()
+            throw AirportAPIError.transport
+        }
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AirportAPIError.invalidResponse
+        }
+
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw AirportAPIError.httpStatus(httpResponse.statusCode)
+        }
+
+        do {
+            return try decoder.decode([AirportDTO].self, from: data)
+        } catch {
+            throw AirportAPIError.decoding
+        }
+    }
+
+    private func makeSearchURL(query: String) throws -> URL {
+        guard let baseURL,
+              var components = URLComponents(
+                url: baseURL,
+                resolvingAgainstBaseURL: false
+              ) else {
+            throw AirportAPIError.invalidURL
+        }
+
+        components.queryItems = [
+            URLQueryItem(name: "term", value: query),
+            URLQueryItem(name: "locale", value: "en"),
+            URLQueryItem(name: "types[]", value: "city"),
+            URLQueryItem(name: "types[]", value: "airport")
+        ]
+
+        guard let url = components.url else {
+            throw AirportAPIError.invalidURL
+        }
+
+        return url
+    }
+}
