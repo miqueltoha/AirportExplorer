@@ -1,26 +1,88 @@
+import Foundation
 import Observation
 
 @Observable
 @MainActor
 final class AirportSearchViewModel {
-    var query = ""
+    var query = "" {
+        didSet {
+            scheduleSearch()
+        }
+    }
+
     private(set) var state: AirportSearchState = .idle
 
     @ObservationIgnored
     private let searchAirportsUseCase: SearchAirportsUseCase
 
-    init(searchAirportsUseCase: SearchAirportsUseCase) {
+    @ObservationIgnored
+    private let debounceDuration: Duration
+
+    @ObservationIgnored
+    private var searchTask: Task<Void, Never>?
+
+    init(
+        searchAirportsUseCase: SearchAirportsUseCase,
+        debounceDuration: Duration = .milliseconds(350)
+    ) {
         self.searchAirportsUseCase = searchAirportsUseCase
+        self.debounceDuration = debounceDuration
     }
 
-    func search() async {
-        state = .loading
+    deinit {
+        searchTask?.cancel()
+    }
 
-        do {
-            let airports = try await searchAirportsUseCase.execute(query: query)
-            state = airports.isEmpty ? .empty : .results(airports)
-        } catch {
-            state = .failure
+    func retry() {
+        scheduleSearch(shouldDebounce: false)
+    }
+
+    private func scheduleSearch(shouldDebounce: Bool = true) {
+        searchTask?.cancel()
+
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !query.isEmpty else {
+            state = .idle
+            searchTask = nil
+            return
         }
+
+        let searchAirportsUseCase = searchAirportsUseCase
+        let debounceDuration = debounceDuration
+
+        searchTask = Task { [weak self] in
+            do {
+                if shouldDebounce {
+                    try await Task.sleep(for: debounceDuration)
+                }
+
+                try Task.checkCancellation()
+                self?.state = .loading
+
+                let airports = try await searchAirportsUseCase.execute(query: query)
+                try Task.checkCancellation()
+
+                guard let self, self.currentQuery == query else {
+                    return
+                }
+
+                state = airports.isEmpty ? .empty : .results(airports)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled,
+                      let self,
+                      self.currentQuery == query else {
+                    return
+                }
+
+                state = .failure
+            }
+        }
+    }
+
+    private var currentQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
