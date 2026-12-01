@@ -38,6 +38,82 @@ struct DefaultAirportRepositoryTests {
     }
 
     @Test
+    func `Repository uses city main airport when API returns no airports`() async throws {
+        let city = AirportDTO.fixture(
+            id: "barcelona",
+            type: "city",
+            code: "BCN",
+            name: "Barcelona",
+            cityName: nil,
+            mainAirportName: "Barcelona-El Prat Airport"
+        )
+        let client = MockAirportAPIClient(result: .success([city]))
+        let sut = DefaultAirportRepository(
+            apiClient: client,
+            cache: AirportSearchCache()
+        )
+
+        let result = try await sut.searchAirports(matching: "Barcelona")
+
+        #expect(result == [city.mainAirportToDomain()].compactMap { $0 })
+    }
+
+    @Test
+    func `Repository prefers real airports over city fallback`() async throws {
+        let airport = AirportDTO.fixture()
+        let city = AirportDTO.fixture(
+            id: "barcelona",
+            type: "city",
+            code: "BCN",
+            name: "Barcelona",
+            cityName: nil,
+            mainAirportName: "Barcelona-El Prat Airport"
+        )
+        let client = MockAirportAPIClient(result: .success([city, airport]))
+        let sut = DefaultAirportRepository(
+            apiClient: client,
+            cache: AirportSearchCache()
+        )
+
+        let result = try await sut.searchAirports(matching: "Barcelona")
+
+        #expect(result == [airport.toDomain()].compactMap { $0 })
+    }
+
+    @Test
+    func `Repository keeps city fallback beside airports from other cities`() async throws {
+        let barcelona = AirportDTO.fixture(
+            id: "barcelona",
+            type: "city",
+            code: "BCN",
+            name: "Barcelona",
+            cityName: nil,
+            mainAirportName: "Barcelona-El Prat Airport"
+        )
+        let istanbul = AirportDTO.fixture(
+            id: "LTFM",
+            code: "IST",
+            name: "Istanbul New Airport",
+            countryCode: "TR",
+            cityName: "Istanbul",
+            longitude: 28.7427,
+            latitude: 41.2608
+        )
+        let client = MockAirportAPIClient(
+            result: .success([barcelona, istanbul])
+        )
+        let sut = DefaultAirportRepository(
+            apiClient: client,
+            cache: AirportSearchCache()
+        )
+
+        let result = try await sut.searchAirports(matching: "Prat")
+
+        #expect(result.first == barcelona.mainAirportToDomain())
+        #expect(result.last == istanbul.toDomain())
+    }
+
+    @Test
     func `Repository maps transport error to connectivity`() async {
         let sut = makeRepository(error: .transport)
 

@@ -1,3 +1,5 @@
+import Foundation
+
 nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
     private let apiClient: any AirportAPIClient
     private let cache: AirportSearchCache
@@ -32,7 +34,18 @@ nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
 
         try Task.checkCancellation()
 
-        let airports = airportDTOs.compactMap { $0.toDomain() }
+        let realAirportDTOs = airportDTOs.filter { $0.type == "airport" }
+        let coveredCities = Set(
+            realAirportDTOs.compactMap { $0.cityName?.normalizedForMatching }
+        )
+        let cityFallbacks = airportDTOs.compactMap { dto -> Airport? in
+            guard !coveredCities.contains(dto.name.normalizedForMatching) else {
+                return nil
+            }
+
+            return dto.mainAirportToDomain()
+        }
+        let airports = cityFallbacks + realAirportDTOs.compactMap { $0.toDomain() }
         await cache.insert(airports, for: query)
 
         try Task.checkCancellation()
@@ -50,5 +63,11 @@ nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
         case .invalidURL:
             .unknown
         }
+    }
+}
+
+private nonisolated extension String {
+    var normalizedForMatching: String {
+        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 }

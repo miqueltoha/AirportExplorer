@@ -4,7 +4,7 @@ import Testing
 
 struct AirportAPIClientTests {
     @Test
-    func `Search builds airport-only request and decodes response`() async throws {
+    func `Search requests all matching places and decodes response`() async throws {
         let data = Data(
             """
             [
@@ -36,7 +36,7 @@ struct AirportAPIClientTests {
 
         #expect(queryItems.contains(URLQueryItem(name: "term", value: "London")))
         #expect(queryItems.contains(URLQueryItem(name: "locale", value: "en")))
-        #expect(queryItems.filter { $0.name == "types[]" }.map(\.value) == ["airport"])
+        #expect(!queryItems.contains { $0.name == "types[]" })
     }
 
     @Test

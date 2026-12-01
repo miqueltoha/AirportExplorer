@@ -14,4 +14,20 @@ nonisolated extension AirportDTO {
             longitude: coordinates.longitude
         )
     }
+
+    func mainAirportToDomain() -> Airport? {
+        guard type == "city", let mainAirportName else {
+            return nil
+        }
+
+        return Airport(
+            id: id,
+            name: mainAirportName,
+            municipality: name,
+            countryCode: countryCode,
+            iataCode: code,
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude
+        )
+    }
 }

@@ -10,7 +10,7 @@ La aplicación utiliza el endpoint público de autocompletado de [Travelpayouts]
 
 - No requiere API key.
 - Permite buscar por ciudad, nombre de aeropuerto o código IATA.
-- La petición filtra la respuesta para devolver únicamente elementos de tipo aeropuerto; una ciudad nunca se convierte en un aeropuerto de dominio.
+- La petición recupera los lugares coincidentes sin aplicar el filtro `types[]`, que omite búsquedas válidas como «Prat». El repositorio prioriza siempre los aeropuertos reales y, cuando la API solo devuelve una ciudad, utiliza su `main_airport_name` como fallback explícito.
 - La respuesta de red se transforma de DTO a modelos de dominio antes de llegar a la interfaz.
 
 ## Requisitos
@@ -111,7 +111,7 @@ Los tests están escritos con Swift Testing:
 
 Los tests respetan la misma organización por capas que el código de producción. Las esperas del debounce, la fecha de caché y el transporte de red son inyectables, por lo que las pruebas no dependen de temporizadores reales ni de internet.
 
-La suite actual contiene 24 tests unitarios y 2 tests UI. Todos los targets tienen un deployment target mínimo de iOS 17.6.
+La suite actual contiene 29 tests unitarios y 2 tests UI. Todos los targets tienen un deployment target mínimo de iOS 17.6.
 
 ## Decisiones principales
 

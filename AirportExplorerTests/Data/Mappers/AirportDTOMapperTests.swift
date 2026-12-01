@@ -36,4 +36,35 @@ struct AirportDTOMapperTests {
 
         #expect(city.toDomain() == nil)
     }
+
+    @Test
+    func `City DTO maps its explicit main airport as fallback`() throws {
+        let city = AirportDTO.fixture(
+            id: "barcelona",
+            type: "city",
+            code: "BCN",
+            name: "Barcelona",
+            countryCode: "ES",
+            cityName: nil,
+            mainAirportName: "Barcelona-El Prat Airport",
+            longitude: 2.1699,
+            latitude: 41.3879
+        )
+
+        let airport = try #require(city.mainAirportToDomain())
+
+        #expect(airport.name == "Barcelona-El Prat Airport")
+        #expect(airport.municipality == "Barcelona")
+        #expect(airport.iataCode == "BCN")
+    }
+
+    @Test
+    func `City without main airport cannot create fallback`() {
+        let city = AirportDTO.fixture(
+            type: "city",
+            mainAirportName: nil
+        )
+
+        #expect(city.mainAirportToDomain() == nil)
+    }
 }

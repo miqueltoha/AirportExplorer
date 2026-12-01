@@ -71,8 +71,7 @@ nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendabl
 
         components.queryItems = [
             URLQueryItem(name: "term", value: query),
-            URLQueryItem(name: "locale", value: "en"),
-            URLQueryItem(name: "types[]", value: "airport")
+            URLQueryItem(name: "locale", value: "en")
         ]
 
         guard let url = components.url else {
