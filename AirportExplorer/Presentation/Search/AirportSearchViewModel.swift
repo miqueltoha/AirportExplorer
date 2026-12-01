@@ -50,6 +50,7 @@ final class AirportSearchViewModel {
 
         let searchAirportsUseCase = searchAirportsUseCase
         let debounceDuration = debounceDuration
+        let previousResults = state.airports
 
         searchTask = Task { [weak self] in
             do {
@@ -58,7 +59,7 @@ final class AirportSearchViewModel {
                 }
 
                 try Task.checkCancellation()
-                self?.state = .loading
+                self?.state = .loading(previousResults: previousResults)
 
                 let airports = try await searchAirportsUseCase.execute(query: query)
                 try Task.checkCancellation()
@@ -77,7 +78,8 @@ final class AirportSearchViewModel {
                     return
                 }
 
-                state = .failure
+                let searchError = error as? AirportSearchError ?? .unknown
+                state = .failure(searchError, previousResults: previousResults)
             }
         }
     }

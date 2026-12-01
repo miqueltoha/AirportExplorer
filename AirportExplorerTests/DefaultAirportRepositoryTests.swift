@@ -15,7 +15,7 @@ struct DefaultAirportRepositoryTests {
         let firstResult = try await sut.searchAirports(matching: "Barcelona")
         let secondResult = try await sut.searchAirports(matching: "barcelona")
 
-        #expect(firstResult == [dto.toDomain()])
+        #expect(firstResult == [dto.toDomain()].compactMap { $0 })
         #expect(secondResult == firstResult)
         #expect(await client.receivedQueries == ["Barcelona"])
     }
@@ -35,6 +35,50 @@ struct DefaultAirportRepositoryTests {
 
         #expect(result == [cachedAirport])
         #expect(await client.receivedQueries.isEmpty)
+    }
+
+    @Test
+    func `Repository maps transport error to connectivity`() async {
+        let sut = makeRepository(error: .transport)
+
+        await #expect(throws: AirportSearchError.connectivity) {
+            try await sut.searchAirports(matching: "London")
+        }
+    }
+
+    @Test
+    func `Repository maps HTTP error to unavailable service`() async {
+        let sut = makeRepository(error: .httpStatus(503))
+
+        await #expect(throws: AirportSearchError.serviceUnavailable) {
+            try await sut.searchAirports(matching: "London")
+        }
+    }
+
+    @Test
+    func `Repository maps decoding error to invalid data`() async {
+        let sut = makeRepository(error: .decoding)
+
+        await #expect(throws: AirportSearchError.invalidData) {
+            try await sut.searchAirports(matching: "London")
+        }
+    }
+
+    private func makeRepository(
+        error: AirportAPIError
+    ) -> DefaultAirportRepository {
+        DefaultAirportRepository(
+            apiClient: FailingAirportAPIClient(error: error),
+            cache: AirportSearchCache()
+        )
+    }
+}
+
+private struct FailingAirportAPIClient: AirportAPIClient {
+    let error: AirportAPIError
+
+    func searchAirports(matching query: String) async throws -> [AirportDTO] {
+        throw error
     }
 }
 

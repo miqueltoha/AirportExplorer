@@ -12,7 +12,7 @@ struct AirportSearchViewModelTests {
         sut.query = "Barcelona"
         await repository.waitUntilRequested("Barcelona")
 
-        #expect(sut.state == .loading)
+        #expect(sut.state == .loading(previousResults: []))
         #expect(await repository.succeed([airport], for: "Barcelona"))
 
         try await waitUntil {
@@ -44,7 +44,7 @@ struct AirportSearchViewModelTests {
         #expect(await repository.fail(.unavailable, for: "Barcelona"))
 
         try await waitUntil {
-            sut.state == .failure
+            sut.state == .failure(.unknown, previousResults: [])
         }
     }
 
@@ -100,6 +100,25 @@ struct AirportSearchViewModelTests {
         }
 
         #expect(sut.state == .results([barcelona]))
+    }
+
+    @Test
+    func `New search keeps previous results while loading`() async throws {
+        let repository = ControlledAirportRepository()
+        let sut = makeViewModel(repository: repository)
+        let barcelona = Airport.dataFixture()
+
+        sut.query = "Barcelona"
+        await repository.waitUntilRequested("Barcelona")
+        #expect(await repository.succeed([barcelona], for: "Barcelona"))
+        try await waitUntil {
+            sut.state == .results([barcelona])
+        }
+
+        sut.query = "Madrid"
+        await repository.waitUntilRequested("Madrid")
+
+        #expect(sut.state == .loading(previousResults: [barcelona]))
     }
 
     private func makeViewModel(

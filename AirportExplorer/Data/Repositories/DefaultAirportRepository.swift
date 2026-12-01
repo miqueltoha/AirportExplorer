@@ -18,7 +18,18 @@ nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
             return cachedAirports
         }
 
-        let airportDTOs = try await apiClient.searchAirports(matching: query)
+        let airportDTOs: [AirportDTO]
+
+        do {
+            airportDTOs = try await apiClient.searchAirports(matching: query)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as AirportAPIError {
+            throw map(error)
+        } catch {
+            throw AirportSearchError.unknown
+        }
+
         try Task.checkCancellation()
 
         let airports = airportDTOs.compactMap { $0.toDomain() }
@@ -26,5 +37,18 @@ nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
 
         try Task.checkCancellation()
         return airports
+    }
+
+    private func map(_ error: AirportAPIError) -> AirportSearchError {
+        switch error {
+        case .transport:
+            .connectivity
+        case .httpStatus:
+            .serviceUnavailable
+        case .invalidResponse, .decoding:
+            .invalidData
+        case .invalidURL:
+            .unknown
+        }
     }
 }
