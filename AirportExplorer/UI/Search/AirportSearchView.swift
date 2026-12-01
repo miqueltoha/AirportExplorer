@@ -1,11 +1,7 @@
 import SwiftUI
 
 struct AirportSearchView: View {
-    @State private var viewModel: AirportSearchViewModel
-
-    init(viewModel: AirportSearchViewModel) {
-        _viewModel = State(initialValue: viewModel)
-    }
+    let viewModel: AirportSearchViewModel
 
     var body: some View {
         @Bindable var viewModel = viewModel
