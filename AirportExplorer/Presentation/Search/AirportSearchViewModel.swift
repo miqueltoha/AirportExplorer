@@ -4,6 +4,8 @@ import Observation
 @Observable
 @MainActor
 final class AirportSearchViewModel {
+    typealias Sleep = @Sendable (Duration) async throws -> Void
+
     var query = "" {
         didSet {
             scheduleSearch()
@@ -19,14 +21,21 @@ final class AirportSearchViewModel {
     private let debounceDuration: Duration
 
     @ObservationIgnored
+    private let sleep: Sleep
+
+    @ObservationIgnored
     private var searchTask: Task<Void, Never>?
 
     init(
         searchAirportsUseCase: SearchAirportsUseCase,
-        debounceDuration: Duration = .milliseconds(350)
+        debounceDuration: Duration = .milliseconds(350),
+        sleep: @escaping Sleep = { duration in
+            try await Task.sleep(for: duration)
+        }
     ) {
         self.searchAirportsUseCase = searchAirportsUseCase
         self.debounceDuration = debounceDuration
+        self.sleep = sleep
     }
 
     deinit {
@@ -35,6 +44,10 @@ final class AirportSearchViewModel {
 
     func retry() {
         scheduleSearch(shouldDebounce: false)
+    }
+
+    func waitForCurrentSearch() async {
+        await searchTask?.value
     }
 
     private func scheduleSearch(shouldDebounce: Bool = true) {
@@ -50,12 +63,13 @@ final class AirportSearchViewModel {
 
         let searchAirportsUseCase = searchAirportsUseCase
         let debounceDuration = debounceDuration
+        let sleep = sleep
         let previousResults = state.airports
 
         searchTask = Task { [weak self] in
             do {
                 if shouldDebounce {
-                    try await Task.sleep(for: debounceDuration)
+                    try await sleep(debounceDuration)
                 }
 
                 try Task.checkCancellation()
