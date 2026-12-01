@@ -1,8 +1,12 @@
 nonisolated extension AirportDTO {
-    func toDomain() -> Airport {
-        Airport(
+    func toDomain() -> Airport? {
+        guard type == "airport" else {
+            return nil
+        }
+
+        return Airport(
             id: id,
-            name: type == "city" ? mainAirportName ?? name : name,
+            name: name,
             municipality: cityName ?? name,
             countryCode: countryCode,
             iataCode: code,

@@ -21,7 +21,7 @@ nonisolated final class DefaultAirportRepository: AirportRepository, Sendable {
         let airportDTOs = try await apiClient.searchAirports(matching: query)
         try Task.checkCancellation()
 
-        let airports = airportDTOs.map { $0.toDomain() }
+        let airports = airportDTOs.compactMap { $0.toDomain() }
         await cache.insert(airports, for: query)
 
         try Task.checkCancellation()

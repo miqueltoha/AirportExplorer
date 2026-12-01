@@ -5,7 +5,9 @@ nonisolated protocol AirportAPIClient: Sendable {
 }
 
 nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendable {
-    private let session: URLSession
+    typealias DataProvider = @Sendable (URL) async throws -> (Data, URLResponse)
+
+    private let dataProvider: DataProvider
     private let decoder: JSONDecoder
     private let baseURL: URL?
 
@@ -14,7 +16,19 @@ nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendabl
         decoder: JSONDecoder = JSONDecoder(),
         baseURL: URL? = URL(string: "https://autocomplete.travelpayouts.com/places2")
     ) {
-        self.session = session
+        dataProvider = { url in
+            try await session.data(from: url)
+        }
+        self.decoder = decoder
+        self.baseURL = baseURL
+    }
+
+    init(
+        decoder: JSONDecoder = JSONDecoder(),
+        baseURL: URL? = URL(string: "https://autocomplete.travelpayouts.com/places2"),
+        dataProvider: @escaping DataProvider
+    ) {
+        self.dataProvider = dataProvider
         self.decoder = decoder
         self.baseURL = baseURL
     }
@@ -25,7 +39,7 @@ nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendabl
         let response: URLResponse
 
         do {
-            (data, response) = try await session.data(from: url)
+            (data, response) = try await dataProvider(url)
         } catch {
             try Task.checkCancellation()
             throw AirportAPIError.transport
@@ -58,7 +72,6 @@ nonisolated final class TravelpayoutsAirportAPIClient: AirportAPIClient, Sendabl
         components.queryItems = [
             URLQueryItem(name: "term", value: query),
             URLQueryItem(name: "locale", value: "en"),
-            URLQueryItem(name: "types[]", value: "city"),
             URLQueryItem(name: "types[]", value: "airport")
         ]
 
