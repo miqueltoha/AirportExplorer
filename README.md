@@ -10,6 +10,7 @@ La aplicación utiliza el endpoint público de autocompletado de [Travelpayouts]
 
 - No requiere API key.
 - Permite buscar por ciudad, nombre de aeropuerto o código IATA.
+- La petición filtra la respuesta para devolver únicamente elementos de tipo aeropuerto; una ciudad nunca se convierte en un aeropuerto de dominio.
 - La respuesta de red se transforma de DTO a modelos de dominio antes de llegar a la interfaz.
 
 ## Requisitos
@@ -41,7 +42,8 @@ Para ejecutar los tests, utilizar **Product > Test** en Xcode o pulsar `Cmd + U`
 - Cancelación de la búsqueda anterior al modificar la consulta.
 - Protección frente a respuestas obsoletas que lleguen fuera de orden.
 - Pantalla de detalle con información del aeropuerto, coordenadas y mapa.
-- Estados de carga, resultados vacíos y error con opción de reintento.
+- La lista anterior se mantiene visible mientras se actualizan los resultados, evitando parpadeos durante la escritura.
+- Estados de carga, resultados vacíos y errores diferenciados —conectividad, servicio y datos inválidos— con opción de reintento.
 - Compatibilidad con VoiceOver y Dynamic Type.
 
 ## Arquitectura
@@ -104,10 +106,12 @@ La caché en disco no se implementa porque no es necesaria para el alcance de la
 Los tests están escritos con Swift Testing:
 
 - **Domain:** normalización de la consulta, consulta vacía y propagación de errores mediante un repositorio mock.
-- **Data:** cache hit, expiración, separación por consulta y estrategia del repositorio.
-- **Presentation:** estados de carga, éxito, vacío y error, cancelación del debounce y prevención de resultados obsoletos.
+- **Data:** cliente HTTP, construcción de la petición, decodificación, errores de red, mapper, cache hit, expiración, separación por consulta y estrategia del repositorio.
+- **Presentation:** estados de carga, éxito, vacío y error, conservación de resultados, cancelación del debounce y prevención de respuestas obsoletas.
 
-La suite actual contiene 13 tests unitarios, además de los tests UI generados por el proyecto.
+Los tests respetan la misma organización por capas que el código de producción. Las esperas del debounce, la fecha de caché y el transporte de red son inyectables, por lo que las pruebas no dependen de temporizadores reales ni de internet.
+
+La suite actual contiene 24 tests unitarios y 2 tests UI. Todos los targets tienen un deployment target mínimo de iOS 17.6.
 
 ## Decisiones principales
 
